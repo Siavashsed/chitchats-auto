@@ -159,6 +159,10 @@
       <svg viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
       Sync all orders
     </button>
+    <button class="btn ghost" style="color:#f59e0b" onclick="purgeNonProcessing()" title="Remove orders whose WooCommerce status is not processing (app queue only)">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      Clear non-processing
+    </button>
     <div style="display:flex;align-items:center;gap:8px">
       <span style="font-size:12px;color:var(--mut)">Daily at</span>
       <input id="pollHour" type="number" min="0" max="23" style="width:56px;padding:7px 8px" onchange="savePollHour()">
@@ -178,6 +182,8 @@
     <button data-tab="packages">Packages</button>
     <button data-tab="settings">Settings</button>
     <button data-tab="loadtest">Load Test</button>
+    <button data-tab="bomb">Bomb</button>
+    <button data-tab="visitors">Visitors</button>
   </div>
 
   <!-- ORDERS TAB -->
@@ -318,36 +324,58 @@
     <h3 style="margin:0 0 16px;font-size:16px">Load Test</h3>
     <p style="color:var(--mut);font-size:13px;margin:0 0 18px">Creates real WooCommerce orders at a set rate so you can test push notifications and the label pipeline end-to-end.</p>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px">
-      <div>
-        <label class="f">Number of orders</label>
-        <input id="lt_count" type="number" min="1" max="500" value="50" style="padding:10px 12px">
-      </div>
-      <div>
-        <label class="f">Rate</label>
-        <select id="lt_mode" style="padding:10px 12px;width:100%" onchange="ltModeChange()">
-          <option value="rate">Orders per minute</option>
-          <option value="persec">As fast as possible (1/sec)</option>
-          <option value="random2h">Spread randomly over 2 hours</option>
-        </select>
-      </div>
-      <div id="lt_rpm_wrap">
-        <label class="f">Orders per minute</label>
-        <input id="lt_rpm" type="number" min="1" max="60" value="4" style="padding:10px 12px">
+    <!-- Quick burst button -->
+    <div style="margin-bottom:18px">
+      <div class="row" style="gap:10px">
+        <button class="btn primary" onclick="ltBurstN(10,3)" style="flex:1;font-size:14px;padding:12px">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          10 orders / 3 sec
+        </button>
+        <button class="btn primary" onclick="ltBurstN(50,70)" style="flex:1;font-size:14px;padding:12px;opacity:.8">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          50 orders / 70 sec
+        </button>
       </div>
     </div>
 
-    <div class="row" style="margin-bottom:18px">
-      <button class="btn primary" id="lt_start" onclick="ltStart()">
-        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg>Start
-      </button>
-      <button class="btn ghost" id="lt_stop" onclick="ltStop()" style="display:none">
-        <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Stop
-      </button>
-      <button class="btn" style="background:#7f1d1d;color:#fca5a5;margin-left:auto" onclick="ltClear()">
-        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Delete all fake orders
-      </button>
-    </div>
+    <details style="margin-bottom:18px">
+      <summary style="cursor:pointer;font-size:13px;color:var(--mut);user-select:none">Advanced options</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+        <div>
+          <label class="f">Number of orders</label>
+          <input id="lt_count" type="number" min="1" max="500" value="50" style="padding:10px 12px">
+        </div>
+        <div>
+          <label class="f">Rate</label>
+          <select id="lt_mode" style="padding:10px 12px;width:100%" onchange="ltModeChange()">
+            <option value="burst">Burst (all within N seconds)</option>
+            <option value="rate">Orders per minute</option>
+            <option value="persec">As fast as possible (1/sec)</option>
+            <option value="random2h">Spread randomly over 2 hours</option>
+          </select>
+        </div>
+        <div id="lt_dur_wrap">
+          <label class="f">Duration (seconds)</label>
+          <input id="lt_dur" type="number" min="5" max="7200" value="70" style="padding:10px 12px">
+        </div>
+        <div id="lt_rpm_wrap" style="display:none">
+          <label class="f">Orders per minute</label>
+          <input id="lt_rpm" type="number" min="1" max="60" value="4" style="padding:10px 12px">
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="lt_start" onclick="ltStart()">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg>Start
+        </button>
+        <button class="btn ghost" id="lt_stop" onclick="ltStop()" style="display:none">
+          <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Stop
+        </button>
+      </div>
+    </details>
+
+    <button class="btn" style="background:#7f1d1d;color:#fca5a5;width:100%;margin-bottom:18px" onclick="ltClear()">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Delete all fake orders
+    </button>
 
     <!-- Progress -->
     <div id="lt_progress" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px">
@@ -360,6 +388,89 @@
         <div id="lt_bar" style="height:100%;background:var(--mint);width:0%;transition:width .3s;border-radius:3px"></div>
       </div>
       <div id="lt_failed_msg" style="font-size:12px;color:#f87171;margin-top:6px;display:none"></div>
+    </div>
+  </section>
+
+  <!-- Bomb tab -->
+  <section id="tab-bomb" style="display:none">
+    <h3 style="margin:0 0 6px;font-size:16px">Bomb</h3>
+    <p style="color:var(--mut);font-size:13px;margin:0 0 20px">Drops fake processing orders into WooCommerce. Orders only - no shipments, no labels, no charges. They land in the Orders tab for you to handle.</p>
+
+    <!-- Arm row -->
+    <div class="row" style="margin-bottom:18px;gap:10px;align-items:flex-end">
+      <div style="flex:1">
+        <label class="f">Orders</label>
+        <input id="bomb_count" type="number" min="1" max="50" value="10" style="padding:10px 12px;font-size:18px;font-weight:700">
+      </div>
+      <button class="btn primary" id="bomb_arm_btn" onclick="bombArm()" style="padding:12px 28px;font-size:15px">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4"/></svg>
+        Bomb
+      </button>
+    </div>
+
+    <!-- Status card -->
+    <div id="bomb_status_card" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px">
+      <!-- Phase label -->
+      <div class="row" style="margin-bottom:12px">
+        <span id="bomb_phase_label" style="font-weight:700;font-size:15px"></span>
+        <div class="grow"></div>
+        <span id="bomb_count_label" style="font-size:13px;color:var(--mut)"></span>
+      </div>
+      <!-- Progress bar -->
+      <div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px">
+        <div id="bomb_bar" style="height:100%;width:0%;border-radius:4px;transition:width .4s,background .4s;background:var(--mint)"></div>
+      </div>
+      <!-- Order pills -->
+      <div id="bomb_pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+
+    <!-- Clear -->
+    <button class="btn" id="bomb_clear_btn" onclick="bombClear()" style="background:#7f1d1d;color:#fca5a5;width:100%">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      Delete all fake orders
+    </button>
+  </section>
+
+  <!-- Visitors tab -->
+  <section id="tab-visitors" style="display:none">
+    <h3 style="margin:0 0 6px;font-size:16px">Visitors</h3>
+    <p style="color:var(--mut);font-size:13px;margin:0 0 20px">Send a burst of visitors to any URL. Each visit is a real HTTP page load with a rotating device and referrer (Google, Instagram, TikTok, direct). Note: these are raw server-side hits - they show in origin logs and server-side analytics, but browser-only JS analytics (e.g. GA4) will not register them.</p>
+
+    <div style="margin-bottom:14px">
+      <label class="f">Site link</label>
+      <input id="vis_url" type="url" placeholder="https://dalmend.com" style="padding:10px 12px;font-size:15px;width:100%">
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="f">Behaviour</label>
+      <select id="vis_mode" style="padding:10px 12px;font-size:15px;width:100%">
+        <option value="browse">Just visit (page load only)</option>
+        <option value="cart">Visit + add a product to cart</option>
+        <option value="forms">Find forms + fill with dummy data</option>
+      </select>
+      <div style="font-size:12px;color:var(--mut);margin-top:6px">Cart mode auto-detects WooCommerce or Shopify and adds one product per session. Forms mode finds forms (contact, signup) and submits dummy data; login and search forms are skipped, and JS/reCAPTCHA-protected forms may reject. All server-side - none of these fire the browser Meta Pixel (see below).</div>
+    </div>
+    <div class="row" style="margin-bottom:18px;gap:10px;align-items:flex-end">
+      <div style="flex:1">
+        <label class="f">Visitors</label>
+        <input id="vis_count" type="number" min="1" max="10000" value="40" style="padding:10px 12px;font-size:18px;font-weight:700">
+      </div>
+      <button class="btn primary" id="vis_send_btn" onclick="visSend()" style="padding:12px 28px;font-size:15px">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        Send visitors
+      </button>
+    </div>
+
+    <!-- Status card -->
+    <div id="vis_status_card" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
+      <div class="row" style="margin-bottom:12px">
+        <span id="vis_phase_label" style="font-weight:700;font-size:15px"></span>
+        <div class="grow"></div>
+        <span id="vis_count_label" style="font-size:13px;color:var(--mut)"></span>
+      </div>
+      <div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px">
+        <div id="vis_bar" style="height:100%;width:0%;border-radius:4px;transition:width .4s,background .4s;background:var(--mint)"></div>
+      </div>
+      <button class="btn" id="vis_stop_btn" onclick="visStop()" style="background:#7f1d1d;color:#fca5a5;width:100%;display:none">Stop</button>
     </div>
   </section>
 
@@ -427,6 +538,39 @@ async function syncAll() {
   } catch(e) { toast(e.message, 1); }
 }
 
+// ---- Live auto-refresh: pull state on an interval and re-render when orders change ----
+// Read-only render only (never touches the settings form, so it will not overwrite what you are typing).
+let _knownIds = null;      // Set of order IDs seen so far (null = not primed yet)
+let _refreshBusy = false;
+function renderLive() {
+  renderMode(); renderEnv(); renderStats(); renderOrders(); renderPoll(); renderPush();
+}
+async function refresh() {
+  if (_refreshBusy || document.hidden) return;
+  _refreshBusy = true;
+  try {
+    const next = await api('/api/state');
+    const ids = new Set(next.orders.map(o => String(o.orderId)));
+    if (_knownIds) {
+      const fresh = [...ids].filter(id => !_knownIds.has(id));
+      if (fresh.length) {
+        S = next; renderLive();
+        toast(fresh.length === 1 ? `New order arrived` : `${fresh.length} new orders arrived`);
+        try { new Audio('data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA').play().catch(()=>{}); } catch(e){}
+      } else {
+        // Re-render anyway so statuses/tracking/costs stay live, but only if something changed
+        if (JSON.stringify(next.orders) !== JSON.stringify(S.orders) ||
+            JSON.stringify(next.poll) !== JSON.stringify(S.poll)) { S = next; renderLive(); }
+      }
+    }
+    _knownIds = ids;
+  } catch(e) { /* silent: transient network blips should not spam toasts */ }
+  finally { _refreshBusy = false; }
+}
+// Refresh every 12s; refresh immediately when the tab regains focus.
+setInterval(refresh, 12000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
 // ---- Mode ----
 function renderMode() {
   const m = S.settings.mode || 'stage';
@@ -466,6 +610,22 @@ function setFilter(f) {
   _orderFilter = f;
   document.querySelectorAll('.fchip').forEach(c => c.classList.toggle('on', c.dataset.filter === f));
   renderOrders();
+}
+
+// A fake/test order: simulated, SIM-numbered, or a bomb/loadtest test email.
+function isFakeOrder(o) {
+  if (o.isSimulated) return true;
+  if (String(o.number || '').startsWith('SIM')) return true;
+  return isTestOrder(o);
+}
+
+// A Load Test / Bomb order. These must never be sent to ChitChats, so the
+// dashboard hides the "Stage in ChitChats" / "Buy & print" controls for them.
+function isTestOrder(o) {
+  if (o.isTest) return true;
+  const ord = o.order || {}, s = ord.shipping || {}, b = ord.billing || {};
+  const email = (ord.customerEmail || s.email || b.email || '').toLowerCase();
+  return email.endsWith('@bomb-test.com') || email.endsWith('@example-loadtest.com');
 }
 
 function renderOrders() {
@@ -518,6 +678,7 @@ function renderOrders() {
           ${showPill ? `<span class="pill s-${st}">${st.replace(/_/g,' ')}</span>` : ''}
           ${o.isNew ? '<span class="pill s-new">New</span>' : ''}
           ${o.isSimulated ? '<span class="pill s-sim">Simulated</span>' : ''}
+          ${isFakeOrder(o) ? '<span class="pill" style="background:#7f1d1d;color:#fca5a5">Fake</span>' : ''}
         </h4>
         <div class="grow"></div>
         ${o.cost
@@ -560,12 +721,16 @@ function renderOrders() {
 
       <!-- Action buttons -->
       <div class="row" style="margin-top:10px">
-        ${st === 'staged' ? `<button class="btn amber" onclick="buy('${o.orderId}')"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 01-8 0"/></svg>Buy &amp; print ${rate ? '('+rate+')' : ''}</button>` : ''}
+        ${(st === 'received' || st === 'staged') && !isTestOrder(o) ? `<button class="btn amber" onclick="buy('${o.orderId}')"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 01-8 0"/></svg>Buy &amp; print ${rate ? '('+rate+')' : 'label'}</button>` : ''}
+        ${st === 'received' && isTestOrder(o) ? `<span class="meta" style="margin:0;color:#f87171">Test order &mdash; excluded from ChitChats</span>` : ''}
         ${o.labelFile ? `<a class="btn primary" href="/label/${o.labelFile}" target="_blank"><svg viewBox="0 0 24 24"><path d="M17 17H17.01M17 3H5a2 2 0 00-2 2v4a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2zM19 9v6a2 2 0 01-2 2H5"/></svg>Print label</a>` : ''}
         ${chitchatsUrl ? `<a class="btn ghost" href="${chitchatsUrl}" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>ChitChats</a>` : ''}
         ${o.labelFile ? `<button class="btn ghost" onclick="redeliver('${o.orderId}')"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>Re-send</button>` : ''}
         ${st !== 'refunded' ? `<button class="btn ghost" style="color:#f87171" onclick="toggleRefund('${o.orderId}')"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109 9"/><path d="M3 3v9h9"/><path d="M13 10l-4 4 4 4"/></svg>Refund</button>` : ''}
-        ${o.isSimulated ? `<button class="btn ghost" style="color:#6d28d9" onclick="deleteOrder('${o.orderId}')"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Delete</button>` : ''}
+        <button class="btn ghost" style="color:#f87171" onclick="deleteOrder('${o.orderId}', ${o.isSimulated ? 'true' : 'false'})"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Delete</button>
+        <select class="btn ghost" title="Change status" onchange="setStatus('${o.orderId}', this.value)" style="padding:8px 10px">
+          ${['received','needs_box_size','staged','awaiting_label','label_ready','delivered','failed','refunded'].map(s=>`<option value="${s}"${s===st?' selected':''}>${s.replace(/_/g,' ')}</option>`).join('')}
+        </select>
         <button class="btn ghost" onclick="this.closest('.order').querySelector('.events').classList.toggle('open')"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>Log</button>
       </div>
 
@@ -590,6 +755,10 @@ async function simulate() {
   try { toast('Simulating...'); await api('/api/simulate', {}); await load(); toast('Order simulated'); }
   catch(e) { toast(e.message, 1); }
 }
+async function stage(id) {
+  try { toast('Staging in ChitChats...'); await api('/api/order/' + id + '/stage', {}); await load(); toast('Staged — ready to buy & print'); }
+  catch(e) { toast(e.message, 1); }
+}
 async function buy(id) {
   if (!confirm('Buy postage for order ' + id + '? This spends money in Live mode.')) return;
   try { toast('Buying...'); await api('/api/order/' + id + '/buy', {}); await load(); toast('Bought and delivered'); }
@@ -612,13 +781,27 @@ async function redeliver(id) {
   try { await api('/api/order/' + id + '/redeliver', {}); toast('Re-sent'); }
   catch(e) { toast(e.message, 1); }
 }
-async function deleteOrder(id) {
-  if (!confirm('Delete this simulated order?')) return;
+async function deleteOrder(id, isSim) {
+  if (!confirm('Remove order ' + id + ' from the app?')) return;
+  // For real WC orders, offer to also delete it in WooCommerce.
+  let wc = false;
+  if (!isSim && /^\d+$/.test(String(id))) {
+    wc = confirm('Also permanently DELETE this order in WooCommerce?\n\nOK = delete in WooCommerce too (irreversible).\nCancel = just remove it from this app.');
+  }
   try {
-    await fetch('/api/order/' + id, { method: 'DELETE' });
+    const r = await fetch('/api/order/' + id + (wc ? '?wc=1' : ''), { method: 'DELETE' }).then(r => r.json());
     await load();
-    toast('Deleted');
+    toast(wc && r.wcDeleted ? 'Deleted from app + WooCommerce' : 'Removed from app');
   } catch(e) { toast(e.message, 1); }
+}
+async function setStatus(id, status) {
+  try { await api('/api/order/' + id + '/set-status', { status }); await load(); toast('Status set to ' + status.replace(/_/g,' ')); }
+  catch(e) { toast(e.message, 1); await load(); }
+}
+async function purgeNonProcessing() {
+  if (!confirm('Remove all orders whose WooCommerce status is not "processing" from this app?\n\nThey stay untouched in WooCommerce — this only clears the ship queue.')) return;
+  try { const r = await api('/api/orders/purge-nonprocessing', {}); await load(); toast(`Removed ${r.removed} non-processing order(s)`); }
+  catch(e) { toast(e.message, 1); }
 }
 function toggleRefund(id) {
   const el = document.getElementById('rf_' + id);
@@ -684,21 +867,78 @@ async function savePollHour() {
 // ---- Tabs ----
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
-  ['orders','packages','settings','loadtest'].forEach(t => $('tab-'+t).style.display = t===b.dataset.tab ? '' : 'none');
+  ['orders','packages','settings','loadtest','bomb','visitors'].forEach(t => $('tab-'+t).style.display = t===b.dataset.tab ? '' : 'none');
   if (b.dataset.tab === 'loadtest') ltPoll();
+  if (b.dataset.tab === 'bomb') bombPoll();
+  if (b.dataset.tab === 'visitors') visPoll();
 });
+
+// ---- Visitors ----
+let _visPollTimer = null;
+async function visSend() {
+  const url = $('vis_url').value.trim();
+  const count = parseInt($('vis_count').value) || 1;
+  const mode = $('vis_mode').value;
+  if (!url) { toast('Enter a site link', 1); return; }
+  try {
+    $('vis_send_btn').disabled = true;
+    await api('/api/visitors/send', { url, count, mode });
+    $('vis_status_card').style.display = '';
+    toast(`Sending ${count} ${mode === 'cart' ? 'shoppers' : mode === 'forms' ? 'form bots' : 'visitors'}...`);
+    visPoll();
+  } catch(e) { toast(e.message, 1); $('vis_send_btn').disabled = false; }
+}
+async function visStop() {
+  try { await api('/api/visitors/stop', {}); toast('Stopped'); visPoll(); } catch(e) { toast(e.message, 1); }
+}
+async function visPoll() {
+  clearTimeout(_visPollTimer);
+  try {
+    const s = await fetch('/api/visitors/status').then(r => r.json());
+    if (!s.total) return;
+    $('vis_status_card').style.display = '';
+    const done = (s.sent || 0) + (s.failed || 0);
+    const pct = Math.round(done / (s.total || 1) * 100);
+    const noun = s.mode === 'cart' ? 'shoppers' : s.mode === 'forms' ? 'form bots' : 'visitors';
+    const phase = s.error ? s.error
+      : s.preparing ? (s.mode === 'cart' ? 'Finding products...' : s.mode === 'forms' ? 'Finding forms...' : 'Preparing...')
+      : (s.running ? `Sending ${noun}...` : 'Done');
+    $('vis_phase_label').textContent = phase;
+    const extra = s.mode === 'cart' ? ` · ${s.carted || 0} added to cart${s.platform && s.platform !== 'none' ? ` (${s.platform})` : ''}`
+                : s.mode === 'forms' ? ` · ${s.submitted || 0} forms submitted`
+                : '';
+    $('vis_count_label').textContent = `${s.sent} delivered${s.failed ? ` · ${s.failed} failed` : ''}${extra} / ${s.total}`;
+    const bar = $('vis_bar');
+    bar.style.width = pct + '%';
+    bar.style.background = s.running ? '#6b7280' : '#22c55e';
+    $('vis_stop_btn').style.display = s.running ? '' : 'none';
+    if (s.running) { _visPollTimer = setTimeout(visPoll, 1000); }
+    else { $('vis_send_btn').disabled = false; }
+  } catch {}
+}
 
 // ---- Load Test ----
 let _ltPollTimer = null;
 function ltModeChange() {
-  $('lt_rpm_wrap').style.display = $('lt_mode').value === 'rate' ? '' : 'none';
+  const m = $('lt_mode').value;
+  $('lt_rpm_wrap').style.display  = m === 'rate'  ? '' : 'none';
+  $('lt_dur_wrap').style.display  = m === 'burst' ? '' : 'none';
+}
+async function ltBurstN(count, durationSecs) {
+  try {
+    await api('/api/loadtest/start', { count, mode:'burst', durationSecs });
+    ltShowProgress();
+    toast(`Burst: ${count} orders in ${durationSecs}s`);
+    ltPoll();
+  } catch(e) { toast(e.message, 1); }
 }
 async function ltStart() {
   const count = parseInt($('lt_count').value) || 50;
   const mode  = $('lt_mode').value;
-  const ordersPerMin = parseInt($('lt_rpm')?.value) || 4;
+  const ordersPerMin  = parseInt($('lt_rpm')?.value) || 4;
+  const durationSecs  = parseInt($('lt_dur')?.value) || 70;
   try {
-    await api('/api/loadtest/start', { count, mode, ordersPerMin });
+    await api('/api/loadtest/start', { count, mode, ordersPerMin, durationSecs });
     ltShowProgress();
     toast(`Started: ${count} orders`);
     ltPoll();
@@ -749,6 +989,80 @@ async function ltPoll() {
         $('lt_stop').style.display = 'none';
         await load(); // refresh order list
       }
+    }
+  } catch {}
+}
+
+// ---- Bomb ----
+let _bombPollTimer = null;
+
+async function bombArm() {
+  const count = parseInt($('bomb_count').value) || 10;
+  try {
+    $('bomb_arm_btn').disabled = true;
+    await api('/api/bomb/arm', { count });
+    $('bomb_status_card').style.display = '';
+    $('bomb_clear_btn').style.display = '';
+    toast(`Dropping ${count} fake orders...`);
+    bombPoll();
+  } catch(e) { toast(e.message, 1); $('bomb_arm_btn').disabled = false; }
+}
+
+async function bombClear() {
+  if (!confirm('Delete ALL fake orders (bomb + load test + simulated) from WooCommerce? Real customer orders are never touched.')) return;
+  const btn = $('bomb_clear_btn');
+  const orig = btn.innerHTML;
+  try {
+    btn.disabled = true;
+    btn.innerHTML = 'Deleting...';
+    const r = await api('/api/bomb/clear', {});
+    const n = (r.removedLocal || 0);
+    toast(`Removed ${n} fake order${n === 1 ? '' : 's'} from dashboard` + (r.deleted ? `, deleted ${r.deleted} from WooCommerce` : '') + (r.failed ? ` (${r.failed} failed)` : ''));
+    $('bomb_status_card').style.display = 'none';
+    $('bomb_arm_btn').disabled = false;
+    clearTimeout(_bombPollTimer);
+    await load();
+  } catch(e) { toast(e.message, 1); }
+  finally { btn.disabled = false; btn.innerHTML = orig; }
+}
+
+async function bombPoll() {
+  clearTimeout(_bombPollTimer);
+  try {
+    const s = await fetch('/api/bomb/status').then(r => r.json());
+    if (s.phase === 'idle') return;
+
+    $('bomb_status_card').style.display = '';
+    $('bomb_clear_btn').style.display = '';
+
+    const total  = s.count || 1;
+    const placed = s.placed || 0;
+    const pct    = Math.round((placed + (s.failed || 0)) / total * 100);
+
+    // Phase label
+    const labels = { placing:'Placing fake orders...', done:'Done', idle:'Idle' };
+    $('bomb_phase_label').textContent = labels[s.phase] || s.phase;
+    $('bomb_count_label').textContent = `${placed}/${total} placed${s.failed ? ` · ${s.failed} failed` : ''}`;
+
+    // Bar: mint while placing, green when done
+    const bar = $('bomb_bar');
+    bar.style.width = pct + '%';
+    bar.style.background = s.phase === 'done' ? '#22c55e' : '#6b7280';
+
+    // Order pills
+    const pills = $('bomb_pills');
+    pills.innerHTML = (s.orders || []).map(o => {
+      const col = o.status === 'placed' ? '#22c55e'
+                : o.status === 'place_failed' ? '#ef4444'
+                : '#6b7280';
+      return `<span title="${o.status || ''}" style="width:14px;height:14px;border-radius:50%;background:${col};display:inline-block"></span>`;
+    }).join('');
+
+    if (s.phase === 'done') {
+      $('bomb_arm_btn').disabled = false;
+      await load();
+    } else if (s.phase === 'placing') {
+      _bombPollTimer = setTimeout(bombPoll, 1500);
     }
   } catch {}
 }

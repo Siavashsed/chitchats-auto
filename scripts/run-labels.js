@@ -8,7 +8,7 @@
 
 const Chitchats = require('../lib/chitchats');
 const { computePackage } = require('../lib/packages');
-const { normalizeOrder } = require('../lib/woo');
+const { normalizeOrder, isTestOrder } = require('../lib/woo');
 
 // ---- Config from GitHub Secrets (env vars) ----
 const CC = {
@@ -102,6 +102,12 @@ async function main() {
   for (const raw of rawOrders) {
     const order = normalizeOrder(raw);
     console.log(`\nOrder #${order.number} — ${order.shipping.name}, ${order.shipping.city} ${order.shipping.province_code}`);
+
+    // Load Test / Bomb orders must never buy a label. Skip before anything else.
+    if (isTestOrder(order)) {
+      console.log('  Skipped (Load Test / Bomb test order — never sent to ChitChats)');
+      continue;
+    }
 
     if (await alreadyProcessed(order.orderId)) {
       console.log('  Skipped (already processed)');

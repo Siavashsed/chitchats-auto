@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e0d">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Sign in &middot; Dalmend Ship</title>
+<style>
+  :root{
+    --bg:#0a0e0d;--panel:#111715;--panel2:#161e1b;--line:#1f2a26;
+    --ink:#e8f1ed;--mut:#7e928b;--mint:#22c55e;--mint2:#16a34a;--teal:#0f766e;
+    --red:#ef4444;--r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Inter",Segoe UI,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:grid;place-items:center;min-height:100dvh;padding:24px 18px;
+    background-image:
+      radial-gradient(1100px 520px at 50% -8%, rgba(34,197,94,.12), transparent 60%),
+      radial-gradient(760px 520px at 100% 110%, rgba(15,118,110,.14), transparent 55%);
+  }
+  .card{
+    width:100%;max-width:390px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:22px;padding:32px 26px 26px;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin-bottom:24px}
+  .mark{
+    width:60px;height:60px;border-radius:18px;flex:none;
+    background:linear-gradient(135deg,var(--mint),var(--teal));
+    display:grid;place-items:center;
+    box-shadow:0 12px 30px -10px rgba(34,197,94,.5);
+  }
+  .mark svg{width:34px;height:34px}
+  h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+  .sub{margin:0;color:var(--mut);font-size:13.5px;line-height:1.5;text-wrap:pretty}
+  form{display:flex;flex-direction:column;gap:14px}
+  .field{position:relative}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 7px 2px}
+  .inp{
+    display:flex;align-items:center;gap:10px;background:var(--bg);
+    border:1px solid var(--line);border-radius:12px;padding:0 12px;transition:border-color .15s,box-shadow .15s;
+  }
+  .inp:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px rgba(34,197,94,.16)}
+  .inp svg{width:18px;height:18px;color:var(--mut);flex:none}
+  .inp input{
+    flex:1;background:transparent;border:0;outline:0;color:var(--ink);
+    font-size:15px;padding:13px 0;font-family:inherit;min-width:0;
+  }
+  .inp input::placeholder{color:#4d5b55}
+  .reveal{background:0;border:0;color:var(--mut);cursor:pointer;padding:6px;display:grid;place-items:center;border-radius:8px}
+  .reveal:hover{color:var(--ink)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-2px}
+  .remember{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer;user-select:none}
+  .remember input{accent-color:var(--mint);width:15px;height:15px}
+  button.go{
+    margin-top:4px;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;
+    color:#04150c;background:linear-gradient(135deg,var(--mint),var(--mint2));
+    display:flex;align-items:center;justify-content:center;gap:9px;transition:filter .15s,opacity .15s;
+  }
+  button.go:hover{filter:brightness(1.06)}
+  button.go:disabled{opacity:.65;cursor:default}
+  .spin{width:17px;height:17px;border:2px solid rgba(4,21,12,.35);border-top-color:#04150c;border-radius:50%;animation:sp .6s linear infinite;display:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .msg{
+    display:none;align-items:center;gap:9px;font-size:13px;line-height:1.4;
+    border-radius:11px;padding:11px 12px;
+    background:#1c0d0d;border:1px solid #7f1d1d;color:#fecaca;
+  }
+  .msg svg{width:16px;height:16px;flex:none}
+  .msg.show{display:flex;animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .foot{margin-top:22px;text-align:center;font-size:11.5px;color:#48564f;line-height:1.6}
+  .foot .lock{display:inline-flex;align-items:center;gap:5px}
+  .foot svg{width:12px;height:12px;vertical-align:-2px}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 512 512" fill="none" stroke="#fff" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M256 96 L406 180 L406 332 L256 416 L106 332 L106 180 Z"/>
+          <path d="M106 180 L256 264 L406 180" stroke-width="20"/>
+          <path d="M256 264 L256 416" stroke-width="20"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Dalmend&nbsp;Ship</h1>
+        <p class="sub">Sign in to the orders &amp; fulfillment console.</p>
+      </div>
+    </div>
+
+    <div class="msg" id="err" role="alert" aria-live="assertive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <span id="errtext">Incorrect username or password.</span>
+    </div>
+
+    <form id="f" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="u">Username</label>
+        <div class="inp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <input id="u" name="username" type="text" autocomplete="username" placeholder="dalmend" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="p">Password</label>
+        <div class="inp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <input id="p" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+          <button type="button" class="reveal" id="rev" aria-label="Show password">
+            <svg id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="remember"><input type="checkbox" id="rem" checked> Keep me signed in</label>
+      </div>
+
+      <button class="go" id="go" type="submit">
+        <span class="spin" id="spin"></span>
+        <span id="golabel">Sign in</span>
+      </button>
+    </form>
+
+    <p class="foot">
+      <span class="lock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Encrypted connection &middot; Dalmend internal
+      </span>
+    </p>
+  </main>
+
+<script>
+  var f=document.getElementById('f'),u=document.getElementById('u'),p=document.getElementById('p'),
+      go=document.getElementById('go'),spin=document.getElementById('spin'),golabel=document.getElementById('golabel'),
+      err=document.getElementById('err'),errtext=document.getElementById('errtext'),rem=document.getElementById('rem');
+
+  // Show / hide password
+  document.getElementById('rev').addEventListener('click',function(){
+    var show=p.type==='password';p.type=show?'text':'password';
+    this.setAttribute('aria-label',show?'Hide password':'Show password');
+    document.getElementById('eye').style.opacity=show?'.55':'1';
+    p.focus();
+  });
+
+  function fail(t){
+    errtext.textContent=t||'Incorrect username or password.';
+    err.classList.add('show');
+    setBusy(false);
+    p.select();
+  }
+  function setBusy(b){
+    go.disabled=b;spin.style.display=b?'block':'none';
+    golabel.textContent=b?'Signing in':'Sign in';
+  }
+
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    err.classList.remove('show');
+    if(!u.value.trim()||!p.value){return fail('Enter your username and password.');}
+    setBusy(true);
+
+    fetch('/auth/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:u.value.trim(),password:p.value,remember:rem.checked})
+    }).then(function(r){
+      if(r.ok){location.replace('/');return;}
+      if(r.status===401){return fail('Incorrect username or password.');}
+      fail('Something went wrong. Try again.');
+    }).catch(function(){
+      fail('Cannot reach the server. Check your connection.');
+    });
+  });
+
+  window.addEventListener('load',function(){(u.value?p:u).focus();});
+</script>
+</body>
+</html>

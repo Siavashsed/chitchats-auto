@@ -1,0 +1,10 @@
+# Never upload the local data store / labels over the live Railway volume.
+# These are runtime state that live on the server; uploading local copies
+# would overwrite real orders/settings with stale local data.
+data/
+labels/
+.env
+node_modules/
+server.log
+server.pid
+*.patch
