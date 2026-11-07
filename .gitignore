@@ -4,3 +4,8 @@ data/vapid-keys.json
 labels/
 node_modules/
 .env
+data/orders.json
+data/bomb-state.json
+data/loadtest-orders.json
+server.pid
+HANDOFF.md

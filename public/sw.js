@@ -2,8 +2,8 @@
 // Handles: push notifications (wake on push, fetch data, show notification)
 // and basic asset caching for offline access to the dashboard.
 
-const CACHE = 'chitchats-v1';
-const SHELL = ['/', '/manifest.json', '/icon.svg'];
+const CACHE = 'chitchats-v2';
+const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -53,8 +53,8 @@ self.addEventListener('push', async e => {
 
     await self.registration.showNotification(title, {
       body,
-      icon: '/icon.svg',
-      badge: '/icon.svg',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
       tag: 'dalmend-orders',    // replace old notification instead of stacking
       renotify: true,
       data: { url: '/' },

@@ -1,16 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0a0e0d"/>
-  <rect width="512" height="512" rx="96" fill="url(#g)"/>
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#22c55e"/>
-      <stop offset="100%" stop-color="#0f766e"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="55%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#0b3b39"/>
     </linearGradient>
+    <linearGradient id="wax" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf5"/>
+      <stop offset="100%" stop-color="#efe4c8"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff3b0"/>
+      <stop offset="45%" stop-color="#ffb020"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffd98a" stop-opacity=".85"/>
+      <stop offset="100%" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <!-- Box / package icon -->
-  <path d="M256 110 L390 185 L390 335 L256 410 L122 335 L122 185 Z"
-    fill="none" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>
-  <path d="M256 110 L256 410" stroke="#fff" stroke-width="18" stroke-dasharray="0"/>
-  <path d="M122 185 L256 260 L390 185" stroke="#fff" stroke-width="18"/>
-  <path d="M189 147 L323 222" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".6"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- warm halo behind the flame -->
+  <circle cx="256" cy="188" r="128" fill="url(#glow)"/>
+  <!-- candle body -->
+  <rect x="181" y="252" width="150" height="176" rx="22" fill="url(#wax)"/>
+  <!-- melted rim -->
+  <ellipse cx="256" cy="252" rx="75" ry="17" fill="#fffef9"/>
+  <ellipse cx="256" cy="254" rx="58" ry="9" fill="#e3d6b6"/>
+  <!-- wick -->
+  <rect x="251" y="206" width="10" height="48" rx="5" fill="#5b4636"/>
+  <!-- flame -->
+  <path d="M256 92 C298 150 302 178 302 198 C302 234 282 256 256 256 C230 256 210 234 210 198 C210 177 223 150 256 92 Z" fill="url(#flame)"/>
+  <!-- inner flame -->
+  <path d="M256 150 C276 184 279 197 279 209 C279 230 269 244 256 244 C243 244 233 230 233 209 C233 197 239 181 256 150 Z" fill="#fff6cc" opacity=".9"/>
 </svg>

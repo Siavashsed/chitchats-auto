@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dalmend Ship">
-<meta name="theme-color" content="#22c55e">
+<meta name="apple-mobile-web-app-title" content="Candle Orders">
+<meta name="theme-color" content="#0a0e0d">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icon.svg">
-<title>Dalmend Ship</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<title>Candle Orders</title>
 <style>
   :root{
     --bg:#0a0e0d;--panel:#111715;--panel2:#161e1b;--line:#1f2a26;
@@ -18,10 +21,12 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Inter",Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 100px}
+  .wrap{max-width:1000px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
   header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 18px}
-  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
-  .dot{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--mint),#0f766e);display:grid;place-items:center;flex:none}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .dot{position:relative;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--mint),#0f766e);display:grid;place-items:center;flex:none}
+  .dot .hold{position:absolute;inset:-4px;border-radius:13px;opacity:0;transition:opacity .12s;background:conic-gradient(var(--mint) calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0)}
+  .dot.holding .hold{opacity:1}
   .grow{flex:1}
   .badge{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--panel)}
   .badge.live{color:#fecaca;border-color:#7f1d1d;background:#1c0d0d}
@@ -45,9 +50,12 @@
   .pushrow .info{font-size:13px;color:var(--mut);flex:1}
   .pushrow .info strong{color:var(--ink)}
 
-  .tabs{display:flex;gap:4px;margin:18px 0 14px;border-bottom:1px solid var(--line)}
-  .tabs button{background:0;border:0;color:var(--mut);padding:10px 14px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs{display:flex;gap:4px;margin:18px 0 14px;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{background:0;border:0;color:var(--mut);padding:10px 14px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;flex:none}
   .tabs button.on{color:var(--ink);border-color:var(--mint)}
+  .tabs button.secret{display:none}
+  .tabs.unlocked button.secret{display:block}
 
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
@@ -68,6 +76,11 @@
   .order{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--panel2)}
   .order h4{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .meta{color:var(--mut);font-size:12.5px;margin-top:4px;line-height:1.6}
+  .products{margin:8px 0 2px;display:flex;flex-direction:column;gap:5px}
+  .pline{display:flex;gap:10px;align-items:baseline;font-size:14px;font-weight:600;color:var(--ink);line-height:1.35}
+  .pline .pname{flex:1;min-width:0;overflow-wrap:anywhere}
+  .pline .pqty{color:var(--mut);font-weight:700;flex:none}
+  .pline .pprice{flex:none;color:var(--mint);font-weight:700;white-space:nowrap}
   .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px}
   .s-received{background:#1e293b;color:#cbd5e1}
   .s-staged{background:#2a1f05;color:#fde68a}
@@ -118,18 +131,32 @@
     .grid2{grid-template-columns:1fr}
     .rule{grid-template-columns:1fr 1fr 60px 30px}
     .box{grid-template-columns:1fr 1fr 1fr 1fr 1fr 30px}
-    .modebar button{font-size:12px;padding:8px 6px}
+    .modebar button{font-size:12px;padding:10px 6px}
+    /* 16px inputs stop iOS from zooming in on focus */
+    input,select{font-size:16px}
+    /* Roomier tap targets */
+    .btn{padding:11px 15px}
+    .fchip{padding:8px 15px}
+    /* Poll/push action rows: let buttons share the width instead of overflowing */
+    .pollbar,.pushrow{padding:12px;gap:8px}
+    .pollbar>.btn,.pollbar>a.btn{flex:1 1 auto;justify-content:center}
+    .pollbar .info,.pushrow .info{flex:1 1 100%}
+    .order{padding:13px}
+    .order h4{font-size:14.5px}
+    /* Full-width toast that respects the home indicator */
+    .toast{left:12px;right:12px;transform:none;bottom:calc(16px + env(safe-area-inset-bottom))}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo">
+    <div class="logo" id="logo" title="Candle Orders">
       <span class="dot">
+        <span class="hold"></span>
         <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#04150c"><path d="M3 7h13v10H3z"/><path d="M16 10h4l1 3v4h-5z"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
       </span>
-      Dalmend Ship
+      Candle Orders
     </div>
     <div class="grow"></div>
     <span class="badge" id="envBadge">...</span>
@@ -181,9 +208,9 @@
     <button data-tab="orders" class="on">Orders</button>
     <button data-tab="packages">Packages</button>
     <button data-tab="settings">Settings</button>
-    <button data-tab="loadtest">Load Test</button>
-    <button data-tab="bomb">Bomb</button>
-    <button data-tab="visitors">Visitors</button>
+    <button data-tab="loadtest" class="secret">Load Test</button>
+    <button data-tab="bomb" class="secret">Bomb</button>
+    <button data-tab="visitors" class="secret">Visitors</button>
   </div>
 
   <!-- ORDERS TAB -->
@@ -660,9 +687,9 @@ function renderOrders() {
     const cur = (o.order?.currency || 'cad').toUpperCase();
     const orderTotal = o.order?.value ? `${cur} $${Number(o.order.value).toFixed(2)}` : '';
     const products = (o.order?.lineItems || []).map(li => {
-      const lineTotal = (li.price * li.quantity).toFixed(2);
-      return `${li.quantity}x ${li.name} <span style="color:var(--mint);font-weight:700">$${lineTotal}</span>`;
-    }).join(' &nbsp;·&nbsp; ');
+      const lineTotal = (Number(li.price) * Number(li.quantity)).toFixed(2);
+      return `<div class="pline"><span class="pqty">${li.quantity}×</span><span class="pname">${li.name}</span><span class="pprice">$${lineTotal}</span></div>`;
+    }).join('');
 
     // Status pill — skip "staged" and "received" (internal states, not user-facing)
     const showPill = !['staged','received'].includes(st);
@@ -688,8 +715,8 @@ function renderOrders() {
       </div>
       ${dateLabel ? `<div style="font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 0">${dateLabel}</div>` : ''}
 
-      <!-- Product name -->
-      <div style="font-size:14px;font-weight:600;margin:8px 0 2px;color:var(--ink)">${products || 'No items'}</div>
+      <!-- Products -->
+      <div class="products">${products || '<div class="pline"><span class="pname" style="color:var(--mut)">No items</span></div>'}</div>
 
       <!-- Address -->
       <div class="meta">
@@ -1221,6 +1248,69 @@ async function savePackages() {
     await api('/api/settings', {packaging}); await load(); toast('Packaging saved');
   } catch(e) { toast(e.message, 1); }
 }
+
+// ---- Hidden developer tools: press & hold the logo for 5 seconds ----
+// Load Test / Bomb / Visitors stay out of sight until the logo is held down
+// for a full 5s. A ring around the logo fills to show progress. Holding again
+// while unlocked hides them. The unlock lasts for the browser session.
+(function () {
+  const HOLD_MS = 5000;
+  const logo = document.getElementById('logo');
+  const dot  = logo.querySelector('.dot');
+  const tabs = document.querySelector('.tabs');
+  let raf = null, start = 0, done = false;
+
+  const isUnlocked = () => sessionStorage.getItem('devtools') === '1';
+  if (isUnlocked()) tabs.classList.add('unlocked');
+
+  function applyUnlock(on) {
+    tabs.classList.toggle('unlocked', on);
+    if (on) sessionStorage.setItem('devtools', '1');
+    else {
+      sessionStorage.removeItem('devtools');
+      // If a now-hidden tool tab is open, fall back to Orders.
+      const active = document.querySelector('.tabs button.on');
+      if (active && active.classList.contains('secret')) {
+        document.querySelector('.tabs button[data-tab="orders"]').click();
+      }
+    }
+  }
+  const setP = p => dot.style.setProperty('--p', p);
+
+  function tick(now) {
+    const p = Math.min(100, (now - start) / HOLD_MS * 100);
+    setP(p);
+    if (p >= 100) {
+      if (!done) {
+        done = true;
+        const willUnlock = !isUnlocked();
+        applyUnlock(willUnlock);
+        if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+        toast(willUnlock ? 'Developer tools unlocked' : 'Developer tools hidden');
+      }
+      return end();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function begin(e) {
+    if (e.button != null && e.button !== 0) return; // left / primary only
+    done = false;
+    start = performance.now();
+    dot.classList.add('holding');
+    raf = requestAnimationFrame(tick);
+  }
+  function end() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+    dot.classList.remove('holding');
+    setP(0);
+  }
+  logo.addEventListener('pointerdown', begin);
+  logo.addEventListener('pointerup', end);
+  logo.addEventListener('pointerleave', end);
+  logo.addEventListener('pointercancel', end);
+  logo.addEventListener('contextmenu', e => e.preventDefault());
+})();
 
 // ---- Service worker registration ----
 if ('serviceWorker' in navigator) {

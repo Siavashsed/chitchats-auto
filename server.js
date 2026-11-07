@@ -75,7 +75,7 @@ function isPublicPath(method, pathname) {
   if (pathname === '/login' || pathname === '/login.html') return true;
   if (pathname === '/auth/login' || pathname === '/auth/logout') return true;
   if (pathname === '/webhook/woo') return true;
-  if (['/manifest.json', '/sw.js', '/icon.svg'].includes(pathname)) return true;
+  if (['/manifest.json', '/sw.js', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'].includes(pathname)) return true;
   return false;
 }
 
@@ -175,7 +175,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       return serveStatic(res, path.join(PUBLIC, 'index.html'));
     }
-    if (req.method === 'GET' && ['/manifest.json', '/sw.js', '/icon.svg'].includes(pathname)) {
+    if (req.method === 'GET' && ['/manifest.json', '/sw.js', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'].includes(pathname)) {
       return serveStatic(res, path.join(PUBLIC, pathname));
     }
 
