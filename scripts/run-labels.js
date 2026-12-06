@@ -54,6 +54,15 @@ async function fetchNewOrders() {
   const params = new URLSearchParams({ status: 'processing', after, per_page: '50', orderby: 'date', order: 'asc' });
   return wooGet(`/orders?${params}`);
 }
+// Orders that already have a live ChitChats shipment (bought here or by hand in the dashboard).
+// Dead statuses do not count: those orders may still need a label.
+const DEAD_SHIPMENT = new Set(['canceled', 'cancelled', 'refund_requested', 'refunded', 'postage_expired']);
+async function ordersWithLiveShipment() {
+  const res = await fetch(`${Chitchats.baseUrl(CC)}/shipments?limit=500`, { headers: { Authorization: CC.accessToken } });
+  if (!res.ok) throw new Error(`ChitChats shipment list -> HTTP ${res.status}`);
+  const list = (await res.json()).map(x => x.shipment || x);
+  return new Set(list.filter(x => x.order_id && !DEAD_SHIPMENT.has(x.status)).map(x => String(x.order_id)));
+}
 async function alreadyProcessed(orderId) {
   try {
     const notes = await wooGet(`/orders/${orderId}/notes`);
@@ -97,7 +106,9 @@ async function main() {
   if (!process.env.WOO_KEY) throw new Error('Missing WOO_KEY / WOO_SECRET');
 
   const rawOrders = await fetchNewOrders();
-  console.log(`Found ${rawOrders.length} processing orders in the last 25h`);
+  console.log(`Found ${rawOrders.length} processing orders in the last ${Number(process.env.LOOKBACK_HOURS) || 25}h`);
+  // Fail closed: if ChitChats cannot be read, buy nothing this run.
+  const liveShipments = await ordersWithLiveShipment();
 
   const results = [];
 
@@ -115,6 +126,11 @@ async function main() {
       console.log('  Skipped (already processed)');
       continue;
     }
+    if (liveShipments.has(String(order.number)) || liveShipments.has(String(order.orderId))) {
+      console.log('  Skipped (ChitChats already has a shipment for this order)');
+      await markProcessed(order.orderId, 'see ChitChats', 'already bought');
+      continue;
+    }
     if (!order.shipping.address_1) {
       console.log('  Skipped (no shipping address)');
       continue;
@@ -127,6 +143,7 @@ async function main() {
       const msg = `Order #${order.number} (${order.shipping.name}): ${pkg.totalQty} items — open dashboard to enter parcel size and buy manually`;
       console.log(`  SKIPPED: ${pkg.totalQty} items — open dashboard to set parcel size`);
       console.log(`::warning::${msg}`);
+      results.push({ ok: false, needsBox: true, number: order.number, name: order.shipping.name, error: `${pkg.totalQty} items, box size needed. Open the dashboard, enter the box size and buy.` });
       continue; // not a failure — expected, dashboard handles it
     }
     console.log(`  Items: ${pkg.summary}`);
@@ -143,6 +160,8 @@ async function main() {
 
       // 2. Buy postage + poll until ready
       await Chitchats.buyPostage(CC, ship.id);
+      // Mark now: money is spent. A later failure must never cause a second purchase.
+      await markProcessed(order.orderId, `shipment ${ship.id}`, 'bought');
       const final = await Chitchats.waitUntilReady(CC, ship.id, { tries: 15, delayMs: 3000 });
       const done = final.shipment || final;
 
@@ -159,7 +178,7 @@ async function main() {
       const labelBuf = Buffer.from(await labelRes.arrayBuffer());
       const ext = labelUrl.includes('.pdf') ? 'pdf' : 'png';
 
-      // 4. Mark order in WooCommerce so we don't re-process it
+      // 4. Add tracking + cost to the WooCommerce order
       await markProcessed(order.orderId, tracking, cost);
 
       results.push({ ok: true, number: order.number, name: order.shipping.name, city: order.shipping.city, tracking, cost, pkg, labelBuf, ext });
@@ -173,7 +192,8 @@ async function main() {
 
   // ---- Summary email ----
   const ok = results.filter(r => r.ok);
-  const failed = results.filter(r => !r.ok);
+  const failed = results.filter(r => !r.ok && !r.needsBox);
+  const needsBox = results.filter(r => r.needsBox);
 
   if (results.length === 0) {
     console.log('\nNo new orders. No email sent.');
@@ -183,7 +203,8 @@ async function main() {
   const today = new Date().toLocaleDateString('en-CA');
   const subject = ok.length
     ? `Dalmend Ship — ${ok.length} label${ok.length !== 1 ? 's' : ''} ready (${today})`
-    : `Dalmend Ship — ${failed.length} failed (${today})`;
+    : failed.length ? `Dalmend Ship — ${failed.length} failed (${today})`
+    : `Dalmend Ship — ${needsBox.length} order${needsBox.length !== 1 ? 's' : ''} need a box size (${today})`;
 
   const lines = [
     `Dalmend Shipping Labels — ${today}`,
@@ -192,6 +213,7 @@ async function main() {
     ...ok.map(r =>
       `Order #${r.number}\n  ${r.name} — ${r.city}\n  Tracking: ${r.tracking}\n  Cost: ${r.cost}\n  Box: ${r.pkg.boxName} ${r.pkg.weight}g`
     ),
+    ...(needsBox.length ? ['\n--- Needs a box size ---', ...needsBox.map(r => `Order #${r.number} (${r.name}): ${r.error}`)] : []),
     ...(failed.length ? ['\n--- Failed ---', ...failed.map(r => `Order #${r.number}: ${r.error}`)] : []),
     '',
     'Generated by Nexus V22 / Kavalsia Inc.',

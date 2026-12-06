@@ -730,7 +730,7 @@ function renderOrders() {
         ${o.tracking ? ` &middot; Tracking: <b>${o.tracking}</b>` : ''}
       </div>
 
-      <!-- Parcel dimensions input for 3+ items -->
+      <!-- Parcel dimensions input for 5+ items -->
       ${needsBox ? `<div style="margin-top:12px;background:#1a0f00;border:1px solid var(--amber);border-radius:10px;padding:12px">
         <div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:8px">
           <svg viewBox="0 0 24 24" style="width:14px;height:14px;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
