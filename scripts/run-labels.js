@@ -47,8 +47,10 @@ async function wooPost(path, body) {
 }
 
 async function fetchNewOrders() {
-  // 25h lookback so we never miss an overnight order even with timezone drift
-  const after = new Date(Date.now() - 25 * 3600000).toISOString();
+  // 25h lookback so we never miss an overnight order even with timezone drift.
+  // LOOKBACK_HOURS widens it for a manual catch-up run (dedupe notes prevent double-buying).
+  const hours = Number(process.env.LOOKBACK_HOURS) || 25;
+  const after = new Date(Date.now() - hours * 3600000).toISOString();
   const params = new URLSearchParams({ status: 'processing', after, per_page: '50', orderby: 'date', order: 'asc' });
   return wooGet(`/orders?${params}`);
 }

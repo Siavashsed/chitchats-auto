@@ -7,6 +7,11 @@ on:
     - cron: '0 13 * * *'   # 9am EDT (summer)
     - cron: '0 14 * * *'   # 9am EST (winter)
   workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: 'How many hours back to look for orders (default 25)'
+        required: false
+        default: '25'
     # Also adds a "Run workflow" button in GitHub UI and GitHub mobile app.
     # Tap that anytime to manually trigger a check.
 
@@ -42,6 +47,7 @@ jobs:
           CC_CLIENT_ID: ${{ secrets.CC_CLIENT_ID }}
           CC_ACCESS_TOKEN: ${{ secrets.CC_ACCESS_TOKEN }}
           CC_ENV: live
+          LOOKBACK_HOURS: ${{ github.event.inputs.lookback_hours || '25' }}
 
           # WooCommerce
           WOO_URL: https://dalmend.com
