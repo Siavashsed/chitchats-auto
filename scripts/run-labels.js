@@ -168,7 +168,8 @@ async function main() {
       if (done.status === 'postage_purchase_failed') throw new Error('Postage purchase failed');
 
       const tracking = done.carrier_tracking_code || done.tracking_number || '';
-      const cost = done.payment_amount ? `$${done.payment_amount} CAD` : '';
+      const amt = done.payment_amount || done.purchase_amount;
+      const cost = amt ? `$${amt} CAD` : '';
       console.log(`  Label ready! Tracking: ${tracking}  Cost: ${cost}`);
 
       // 3. Download label PNG/PDF
