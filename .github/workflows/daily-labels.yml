@@ -15,8 +15,18 @@ jobs:
     name: Poll WooCommerce + buy ChitChats labels
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
 
     steps:
+      # GitHub pauses scheduled jobs after 60 days with no commits.
+      # Re-enabling itself every run resets that clock (paused 2026-09, missed order 38233).
+      - name: Keep schedule alive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-labels.yml/enable" || true
+
       - name: Checkout
         uses: actions/checkout@v4
 
