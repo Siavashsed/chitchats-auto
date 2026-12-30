@@ -62,3 +62,15 @@ jobs:
 
           # Your return/sender address
           RETURN_ADDRESS: ${{ secrets.RETURN_ADDRESS }}
+
+      # Real parcel status + tracking number for the Track Your Order page. Private notes only, buys nothing.
+      - name: Copy parcel status to orders
+        if: always()
+        run: node scripts/sync-status.js
+        env:
+          CC_CLIENT_ID: ${{ secrets.CC_CLIENT_ID }}
+          CC_ACCESS_TOKEN: ${{ secrets.CC_ACCESS_TOKEN }}
+          CC_ENV: live
+          WOO_URL: https://dalmend.com
+          WOO_KEY: ${{ secrets.WOO_KEY }}
+          WOO_SECRET: ${{ secrets.WOO_SECRET }}
